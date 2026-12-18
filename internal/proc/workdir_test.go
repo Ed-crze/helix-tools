@@ -32,8 +32,8 @@ func TestToolsRunInTheAppsOwnFolder(t *testing.T) {
 	if got := UseWorkDir(own); got != own {
 		t.Fatalf("UseWorkDir = %q, want %q", got, own)
 	}
-	if wd, _ := os.Getwd(); wd != own {
-		t.Fatalf("the app still runs in %q", wd)
+	if wd, _ := os.Getwd(); !sameFolder(wd, own) {
+		t.Fatalf("the app still runs in %q, not %q", wd, own)
 	}
 
 	cmd := exec.Command(os.Args[0])
@@ -73,4 +73,13 @@ func TestAbs(t *testing.T) {
 	if got := Abs(base, "a.torrent"); got != filepath.Join(base, "a.torrent") {
 		t.Fatalf("Abs = %q", got)
 	}
+}
+
+// sameFolder compares folders by where they really are: on macOS the temp
+// folder /var/... is a link to /private/var/..., and the working folder is
+// reported by its real path.
+func sameFolder(a, b string) bool {
+	ra, err1 := filepath.EvalSymlinks(a)
+	rb, err2 := filepath.EvalSymlinks(b)
+	return err1 == nil && err2 == nil && ra == rb
 }
