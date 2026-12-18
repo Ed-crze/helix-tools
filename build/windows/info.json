@@ -1,0 +1,17 @@
+{
+	"fixed": {
+		"file_version": "0.10.0",
+		"product_version": "0.10.0"
+	},
+	"info": {
+		"0409": {
+			"FileVersion": "0.10.0",
+			"ProductVersion": "0.10.0",
+			"CompanyName": "Helix Tools",
+			"FileDescription": "Fast downloads, video downloads, torrents and media conversion",
+			"LegalCopyright": "(c) 2026, Edwin",
+			"ProductName": "Helix Tools",
+			"Comments": "Runs entirely on your computer"
+		}
+	}
+}

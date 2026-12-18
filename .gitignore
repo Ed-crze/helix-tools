@@ -1,0 +1,23 @@
+# Wails build output and caches
+.task
+.wails
+bin
+*.syso
+
+# Frontend
+frontend/dist
+frontend/node_modules
+frontend/bindings
+
+# Made during the build (wails3 task common:update:build-assets / generate:icons)
+build/windows/nsis/MicrosoftEdgeWebview2Setup.exe
+
+# Disk images made by the Mac build (.github/workflows/build.yml)
+dist/
+
+# Editors and systems
+.DS_Store
+.idea
+.vscode/*
+!.vscode/extensions.json
+Thumbs.db

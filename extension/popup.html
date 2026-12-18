@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Helix Tools</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <svg class="logo" width="30" height="30" viewBox="0 0 40 40" aria-hidden="true">
+        <circle cx="20" cy="20" r="20" fill="#fff" />
+        <g fill="none" stroke="#000" stroke-width="2.4" stroke-linecap="round">
+          <path d="M14.5 8.5c0 6.5 11 7.5 11 11.5s-11 5-11 11.5" />
+          <path d="M25.5 8.5c0 6.5-11 7.5-11 11.5s11 5 11 11.5" opacity="0.55" />
+        </g>
+        <g stroke="#000" stroke-width="1.7" stroke-linecap="round" opacity="0.8"><path d="M17 12.6h6M17 27.4h6" /></g>
+      </svg>
+      <div>
+        <h1>Helix Tools</h1>
+        <p id="status" class="status"><span class="dot"></span><span id="status-text">Looking for the app…</span></p>
+      </div>
+    </header>
+
+    <button id="allow" class="card allow" hidden>
+      <strong>Allow on all websites</strong>
+      <span>Needed to catch downloads and to find the app</span>
+    </button>
+
+    <button id="page" class="primary" disabled>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12M6.5 11 12 16.5 17.5 11M5 20h14" /></svg>
+      <span id="page-label">Download video on this page</span>
+    </button>
+
+    <div class="card list">
+      <label class="row">
+        <span><strong>Catch downloads</strong><small>Files you download go to Helix Tools</small></span>
+        <input type="checkbox" role="switch" id="catchDownloads" />
+      </label>
+      <label class="row">
+        <span><strong>Button on videos</strong><small>A Download button when you point at a video</small></span>
+        <input type="checkbox" role="switch" id="videoButton" />
+      </label>
+    </div>
+
+    <p class="foot">Right-click any link or video for <em>Download with Helix Tools</em>.</p>
+    <script src="popup.js"></script>
+  </body>
+</html>

@@ -1,0 +1,179 @@
+# Builds Helix Tools on GitHub's own computers:
+#  - a Mac disk image (.dmg) with one app for Apple Silicon and Intel Macs
+#  - the Windows installer (.exe)
+# Every push to main (and "Run workflow" on the Actions tab) leaves both under
+# the run's "Artifacts". Pushing a tag such as v0.9.2 also attaches them to a
+# GitHub release of that name.
+name: Build
+
+on:
+  push:
+    branches: [main, master]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write # only used to attach the files to a release for v* tags
+
+env:
+  WAILS_VERSION: v3.1.0 # the Wails release this project is written for
+  GO_VERSION: "1.26"
+  NODE_VERSION: "22"
+
+jobs:
+  mac:
+    name: Mac app (.dmg)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install the Wails tool
+        run: |
+          go install github.com/wailsapp/wails/v3/cmd/wails3@${WAILS_VERSION}
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Use Wails ${{ env.WAILS_VERSION }}
+        run: |
+          go get github.com/wailsapp/wails/v3@${WAILS_VERSION}
+          go mod tidy
+
+      - name: App icon and Info.plist
+        run: |
+          # Wails' own starter icon; it is rebuilt from build/appicon.icon when
+          # this Mac's Xcode can, otherwise icons.icns (from appicon.png) is used.
+          rm -f build/darwin/Assets.car
+          wails3 task common:generate:icons
+          wails3 task common:update:build-assets
+          bash build/darwin/helix-plist.sh build/darwin/Info.plist
+
+      - name: Build the app for Apple Silicon and Intel
+        run: wails3 task darwin:package:universal
+
+      - name: Check the app
+        run: |
+          app=$(ls -d bin/*.app | grep -v '\.dev\.app$' | head -n 1)
+          if [ "$app" != "bin/Helix Tools.app" ]; then
+            rm -rf "bin/Helix Tools.app"
+            mv "$app" "bin/Helix Tools.app"
+          fi
+          app="bin/Helix Tools.app"
+          exe="$app/Contents/MacOS/$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Contents/Info.plist")"
+          echo "Program: $exe ($(lipo -archs "$exe"))"
+          lipo -archs "$exe" | grep -q arm64
+          lipo -archs "$exe" | grep -q x86_64
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Contents/Info.plist" | grep -qx com.helixtools.app
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleURLTypes:0:CFBundleURLSchemes:0' "$app/Contents/Info.plist" | grep -qx magnet
+          codesign --verify --deep --strict "$app"
+          echo "EXE=$exe" >> "$GITHUB_ENV"
+
+      - name: Start the app once
+        # Not required for the .dmg: shows in the log whether the app starts
+        # and keeps running for 15 seconds on a fresh Mac.
+        continue-on-error: true
+        run: |
+          "$EXE" --background > app.log 2>&1 &
+          pid=$!
+          sleep 15
+          if kill -0 "$pid" 2>/dev/null; then
+            echo "Helix Tools started and is still running."
+            kill "$pid"
+          else
+            echo "Helix Tools stopped early:"; cat app.log; exit 1
+          fi
+
+      - name: Make the disk image
+        run: |
+          version=$(grep -E '^[[:space:]]+version: "' build/config.yml | head -n 1 | sed -E 's/.*"([^"]+)".*/\1/')
+          mkdir -p dist/dmg
+          ditto "bin/Helix Tools.app" "dist/dmg/Helix Tools.app"
+          ln -s /Applications dist/dmg/Applications
+          cp build/darwin/first-open.txt "dist/dmg/If macOS won't open it.txt"
+          hdiutil create -volname "Helix Tools" -srcfolder dist/dmg -ov -format UDZO "dist/Helix-Tools-${version}-mac.dmg"
+          ls -la dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Helix-Tools-mac
+          path: dist/*.dmg
+          if-no-files-found: error
+
+      - name: Attach to the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*.dmg
+
+  mac-tests:
+    name: Tests on a Mac
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+      - name: Use Wails ${{ env.WAILS_VERSION }}
+        run: |
+          go get github.com/wailsapp/wails/v3@${WAILS_VERSION}
+          go mod tidy
+      - name: Test
+        run: go test ./internal/...
+
+  windows:
+    name: Windows installer (.exe)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Install the Wails tool and NSIS
+        shell: pwsh
+        run: |
+          go install github.com/wailsapp/wails/v3/cmd/wails3@$env:WAILS_VERSION
+          "$(go env GOPATH)\bin" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+          if (-not (Get-Command makensis -ErrorAction SilentlyContinue)) {
+            if (-not (Test-Path "C:\Program Files (x86)\NSIS\makensis.exe")) { choco install nsis -y --no-progress }
+            "C:\Program Files (x86)\NSIS" | Out-File -Append -Encoding utf8 $env:GITHUB_PATH
+          }
+
+      - name: Use Wails ${{ env.WAILS_VERSION }}
+        shell: pwsh
+        run: |
+          go get github.com/wailsapp/wails/v3@$env:WAILS_VERSION
+          go mod tidy
+
+      - name: Build the installer
+        shell: pwsh
+        run: |
+          wails3 task common:update:build-assets
+          wails3 task windows:package
+          Get-ChildItem bin
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Helix-Tools-windows
+          path: bin/*-installer.exe
+          if-no-files-found: error
+
+      - name: Attach to the release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: bin/*-installer.exe

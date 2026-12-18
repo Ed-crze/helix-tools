@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Name=Helix Tools
+Comment=Fast downloads, video downloads, torrents and media conversion
+# The Exec line includes %u to pass the URL to the application
+Exec=/usr/local/bin/helix-tools %u
+Terminal=false
+Type=Application
+Icon=helix-tools
+Categories=Utility;
+StartupWMClass=helix-tools
+
+ 

@@ -1,0 +1,21 @@
+Helix Tools for Mac
+===================
+
+1. Drag "Helix Tools" onto the Applications folder in this window.
+2. Open it from Applications.
+
+The first time, macOS may say it can't check Helix Tools for malicious
+software, because this copy isn't registered with Apple (that costs a yearly
+fee). To open it anyway:
+
+  - Click "Done" (or "OK") on that message.
+  - Open System Settings > Privacy & Security, scroll down to
+    "Helix Tools was blocked...", and click "Open Anyway".
+  - Confirm with your password or Touch ID, then click "Open Anyway" again.
+
+You only need to do this once. After that it opens like any other app.
+
+Torrents need aria2. If you want them, install Homebrew (https://brew.sh),
+then run this in Terminal:
+
+  brew install aria2

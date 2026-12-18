@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "Helix Tools",
+  "version": "0.9.1",
+  "description": "Send downloads, links and videos to the Helix Tools app on your computer.",
+  "minimum_chrome_version": "116",
+  "permissions": ["downloads", "contextMenus", "cookies", "storage"],
+  "host_permissions": ["http://*/*", "https://*/*"],
+  "background": { "service_worker": "background.js" },
+  "action": {
+    "default_title": "Helix Tools",
+    "default_popup": "popup.html",
+    "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png" }
+  },
+  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "content_scripts": [
+    { "matches": ["http://*/*", "https://*/*"], "js": ["magnet-hook.js"], "run_at": "document_start", "all_frames": true, "world": "MAIN" },
+    { "matches": ["http://*/*", "https://*/*"], "js": ["content.js"], "run_at": "document_idle", "all_frames": true }
+  ]
+}
